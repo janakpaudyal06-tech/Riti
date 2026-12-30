@@ -360,6 +360,124 @@ function bhaiTikaScreen() {
     ${sub === 'materials' ? checklist('bhai', BHAI_MATERIALS) : stepView('bhai', BHAI_STEPS)}`;
 }
 
+// ---------- Brata (vrata) tab ----------
+
+// Next n days (from today) on which a lunar tithi falls at sunrise, skipping the second
+// day of a vriddhi and catching a kshaya tithi. target(p) returns the tithi hit or 0.
+// Adhik months are included: fasts like Ekadashi and Purnima are kept in them too.
+function nextTithiDays(target, n) {
+  const [y, m, d] = todayHere();
+  const place = currentPlace();
+  const out = [];
+  let prev = panchangFor(...addDays(y, m, d, -1), place);
+  for (let i = 0; i < 400 && out.length < n; i++) {
+    const date = addDays(y, m, d, i);
+    const p = panchangFor(...date, place);
+    const t = target(p);
+    if (t && !(target(prev) === t)) out.push({ p, t, date });
+    prev = p;
+  }
+  return out;
+}
+function tithiHit(list) {
+  return p => list.find(t => p.tithi === t || (p.kshaya && tithiAfter(p.tithi) === t)) || 0;
+}
+function brataTithiLabel(h) {
+  const month = TO(LUNAR_MONTHS[h.p.month]) + (h.p.adhik ? ' ' + T('(अधिक)', '(adhik)', '(अधिक)') : '');
+  return `${month} ${pakshaShort(h.t > 15 ? 'K' : 'S')} ${tithiName(h.t)}`;
+}
+
+function nextShivaratri() {
+  const [y, m, d] = todayHere();
+  return findLunarDates(y, m, d, 400, (p, prev) => lunarMatch(p, 11, 29, 'night') && !(prev && lunarMatch(prev, 11, 29, 'night')))[0];
+}
+
+// Swasthani: Paush Shukla Purnima to Magh Shukla Purnima. If it is on now, return the
+// day number (chapter 1–31) as well.
+function swasthaniInfo() {
+  const [y, m, d] = todayHere();
+  const back = addDays(y, m, d, -35);
+  const starts = findLunarDates(...back, 400, (p, prev) => lunarMatch(p, 9, 15) && !(prev && lunarMatch(prev, 9, 15)));
+  const ends = findLunarDates(...back, 400, (p, prev) => lunarMatch(p, 10, 15) && !(prev && lunarMatch(prev, 10, 15)));
+  const ms = a => Date.UTC(a[0], a[1] - 1, a[2]);
+  const today = ms([y, m, d]);
+  for (const s of starts) {
+    const e = ends.find(x => ms(x) > ms(s));
+    if (!e || ms(e) < today) continue;
+    const day = ms(s) <= today ? Math.round((today - ms(s)) / DAY_MS) + 1 : 0;
+    return { start: s, end: e, day, total: Math.round((ms(e) - ms(s)) / DAY_MS) + 1 };
+  }
+  return null;
+}
+
+// Next date for a brata, for the list card.
+function brataNext(id) {
+  if (id === 'ekadashi') return (nextTithiDays(tithiHit([11, 26]), 1)[0] || {}).date;
+  if (id === 'purnima') return (nextTithiDays(tithiHit([15]), 1)[0] || {}).date;
+  if (id === 'swasthani') { const s = swasthaniInfo(); return s && (s.day ? null : s.start); }
+  if (id === 'teej') return nextLunarDay(5, 3);
+  if (id === 'rishi') return nextLunarDay(5, 5);
+  if (id === 'shivaratri') return nextShivaratri();
+  return null;
+}
+
+function brataScreen() {
+  const sw = swasthaniInfo();
+  return `<h1 class="pagetitle">${T('व्रत', 'Brata (fasts)', 'व्रत')}</h1>
+    <p class="intro">${T('घरमा बसिने प्रमुख व्रत, तिनको नियम र विधि। मिति तपाईंको शहरको सूर्योदयको तिथिबाट निकालिएको हो।',
+      'The main fasts kept at home, with their rules and method. Dates use the tithi at sunrise in your city.',
+      'घर में रखे जाने वाले प्रमुख व्रत, उनके नियम और विधि। तिथि आपके शहर के सूर्योदय की तिथि से निकाली गई है।')}</p>
+    ${BRATAS.map(b => {
+      let line = festDateLine(brataNext(b.id));
+      if (b.id === 'swasthani' && sw && sw.day) line = `<span class="sub accent">${T('अहिले चलिरहेको', 'On now', 'अभी चल रहा है')} · ${T('दिन', 'Day', 'दिन')} ${num(sw.day)} / ${num(sw.total)}</span>`;
+      if (b.id === 'weekly') line = `<span class="sub accent">${T('आज', 'Today', 'आज')}: ${TO(WEEKDAYS[weekdayOf(...todayHere())])}</span>`;
+      return `<button class="guide" data-brata="${b.id}">
+        <span class="gicon">${b.icon}</span><span><b>${esc(TO(b.title))}</b>
+        <span class="sub">${esc(TO(b.sub))}</span>${line}</span></button>`;
+    }).join('')}
+    <p class="note">${esc(TO(BRATA_HEALTH))}</p>`;
+}
+
+function brataWhen(b) {
+  const row = (hit, label, now) => hit ? dateRow(hit, label).replace('<li>', `<li class="${now ? 'is-now' : ''}">`) : '';
+  const today = todayHere().join();
+  let body = '';
+  if (b.id === 'ekadashi' || b.id === 'purnima') {
+    const hits = nextTithiDays(tithiHit(b.id === 'ekadashi' ? [11, 26] : [15]), 6);
+    body = `<ul class="upcoming">${hits.map(h => row(h.date, brataTithiLabel(h), h.date.join() === today)).join('')}</ul>`;
+  } else if (b.id === 'swasthani') {
+    const s = swasthaniInfo();
+    if (s) body = `${s.day ? `<p><b>${T('आज', 'Today', 'आज')}: ${T('दिन', 'Day', 'दिन')} ${num(s.day)} / ${num(s.total)} · ${T('अध्याय', 'Chapter', 'अध्याय')} ${num(Math.min(s.day, 31))}</b></p>` : ''}
+      <ul class="upcoming">${row(s.start, T('सुरु: पुस शुक्ल पूर्णिमा', 'Begins: Paush Shukla Purnima', 'आरम्भ: पौष शुक्ल पूर्णिमा'), s.start.join() === today)}
+      ${row(s.end, T('समाप्ति: माघ शुक्ल पूर्णिमा', 'Ends: Magh Shukla Purnima', 'समाप्ति: माघ शुक्ल पूर्णिमा'), s.end.join() === today)}</ul>
+      ${s.total !== 31 ? `<p class="note">${T('यस वर्ष तिथि घटबढले गर्दा दिन ३१ भन्दा फरक छन्; अध्याय परिवारको चलनअनुसार मिलाउनुहोस्।', 'Tithis shift this year, so the days are not exactly 31; fit the chapters as your family does.', 'इस वर्ष तिथि घटने-बढ़ने से दिन ठीक 31 नहीं हैं; अध्याय परिवार की परंपरा अनुसार मिलाएँ।')}</p>` : ''}`;
+  } else if (b.id === 'teej') {
+    const t = nextLunarDay(5, 3);
+    if (t) body = `<ul class="upcoming">${row(addDays(...t, -1), T('दर खाने दिन', 'Dar (feast) day', 'दर खाने का दिन'))}${row(t, T('तीज (व्रत)', 'Teej (fast)', 'तीज (व्रत)'), t.join() === today)}${row(nextLunarDay(5, 5), T('ऋषि पञ्चमी', 'Rishi Panchami', 'ऋषि पंचमी'))}</ul>`;
+  } else if (b.id === 'rishi' || b.id === 'shivaratri') {
+    const hit = brataNext(b.id);
+    if (hit) body = `<ul class="upcoming">${row(hit, TO(b.title), hit.join() === today)}</ul>`;
+    if (b.id === 'shivaratri') body += `<p class="note">${T('व्रत यही दिन, जाग्राम यसै दिनको राति।', 'Fast on this day; the vigil is that night.', 'व्रत इसी दिन, जागरण इसी दिन की रात।')}</p>`;
+  }
+  if (!body) return '';
+  return `<section class="card today"><div class="kicker">${T('आउँदो मिति', 'Coming dates', 'आगामी तिथियाँ')}</div>${body}
+    <div class="cityrow">${citySelect()}</div>
+    <p class="note">${T('मिति नेपालको पात्रोसँग एक दिन फरक पर्न सक्छ; पक्का गर्न पात्रो वा पुरोहितसँग हेर्नुहोस्।', "A date can differ by a day from Nepal's patro; check the patro or your priest to be sure.", 'तिथि नेपाल के पंचांग से एक दिन अलग हो सकती है; पक्का करने के लिए पंचांग या पुरोहित से पूछें।')}</p></section>`;
+}
+
+function brataView() {
+  const b = BRATAS.find(x => x.id === S.sub.brata) || BRATAS[0];
+  const sub = curSub('brataPart', 'rules');
+  const body = sub === 'steps' ? stepView('brata-' + b.id, b.steps)
+    : `<section class="card"><h3>${T('नियम', 'Rules', 'नियम')}</h3><ul class="rules">${b.rules.map(r => `<li>${esc(TO(r))}</li>`).join('')}</ul></section>
+       <p class="note">${esc(TO(BRATA_HEALTH))}</p>`;
+  return `${backBar(esc(TO(b.title)))}
+    <p class="intro">${esc(TO(b.intro))}</p>
+    ${brataWhen(b)}
+    ${subTabs('brataPart', [['rules', T('नियम', 'Rules', 'नियम')], ['steps', T('विधि', 'Steps', 'विधि')]])}
+    ${body}`;
+}
+
 // ---------- Aarti tab ----------
 
 function aartiScreen() {
