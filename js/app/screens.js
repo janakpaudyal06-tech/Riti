@@ -384,7 +384,9 @@ function tithiHit(list) {
 }
 function brataTithiLabel(h) {
   const month = TO(LUNAR_MONTHS[h.p.month]) + (h.p.adhik ? ' ' + T('(अधिक)', '(adhik)', '(अधिक)') : '');
-  return `${month} ${pakshaShort(h.t > 15 ? 'K' : 'S')} ${tithiName(h.t)}`;
+  const names = BRATAS[0].names;
+  const name = h.t === 11 && !h.p.adhik && names ? ' · ' + TO(names[h.p.month]) : '';
+  return `${month} ${pakshaShort(h.t > 15 ? 'K' : 'S')} ${tithiName(h.t)}${name}`;
 }
 
 function nextShivaratri() {
@@ -480,9 +482,18 @@ function weeklyDays(b) {
   </details>`).join('');
 }
 
+function brataAbout(b) {
+  return b.about.map(a => `<section class="card"><h3>${esc(TO(a.title))}</h3><p>${esc(TO(a.text))}</p></section>`).join('') +
+    (b.names ? `<section class="card"><h3>${T('शुक्ल पक्षका एकादशीका नाम', 'Names of the Shukla Ekadashis', 'शुक्ल पक्ष की एकादशियों के नाम')}</h3>
+      <ul class="upcoming">${b.names.map((n, m) => `<li><b>${esc(TO(n))}</b> <span class="sub">${TO(LUNAR_MONTHS[m])} ${pakshaShort('S')} ${tithiName(11)}</span></li>`).join('')}</ul>
+      <p class="note">${T('कृष्ण पक्षका एकादशीका नाम पनि छन्, तर महिनाको नाम पूर्णिमान्त र अमान्त पात्रोमा फरक पर्ने भएकाले यहाँ राखिएको छैन।',
+        'The Krishna-paksha Ekadashis have names too, but they are left out here because the month name differs between purnimanta and amanta calendars.',
+        'कृष्ण पक्ष की एकादशियों के भी नाम हैं, पर पूर्णिमांत और अमांत पंचांग में महीने का नाम अलग होने से यहाँ नहीं दिए गए।')}</p></section>` : '');
+}
+
 function brataView() {
   const b = BRATAS.find(x => x.id === S.sub.brata) || BRATAS[0];
-  const sub = curSub('brataPart', b.days ? 'days' : 'rules');
+  const sub = curSub('brataPart', b.days ? 'days' : b.about ? 'about' : 'rules');
   if (b.days) {
     return `${backBar(esc(TO(b.title)))}
     <p class="intro">${esc(TO(b.intro))}</p>
@@ -490,13 +501,14 @@ function brataView() {
     ${sub === 'rules' ? `<section class="card"><h3>${T('नियम', 'Rules', 'नियम')}</h3><ul class="rules">${b.rules.map(r => `<li>${esc(TO(r))}</li>`).join('')}</ul></section>` : weeklyDays(b)}
     <p class="note">${esc(TO(BRATA_HEALTH))}</p>`;
   }
-  const body = sub === 'steps' ? stepView('brata-' + b.id, b.steps)
+  const body = sub === 'about' && b.about ? brataAbout(b)
+    : sub === 'steps' ? stepView('brata-' + b.id, b.steps)
     : `<section class="card"><h3>${T('नियम', 'Rules', 'नियम')}</h3><ul class="rules">${b.rules.map(r => `<li>${esc(TO(r))}</li>`).join('')}</ul></section>
        <p class="note">${esc(TO(BRATA_HEALTH))}</p>`;
   return `${backBar(esc(TO(b.title)))}
     <p class="intro">${esc(TO(b.intro))}</p>
     ${brataWhen(b)}
-    ${subTabs('brataPart', [['rules', T('नियम', 'Rules', 'नियम')], ['steps', T('विधि', 'Steps', 'विधि')]])}
+    ${subTabs('brataPart', [...(b.about ? [['about', T('महत्त्व', 'About', 'महत्व')]] : []), ['rules', T('नियम', 'Rules', 'नियम')], ['steps', T('विधि', 'Steps', 'विधि')]])}
     ${body}`;
 }
 
