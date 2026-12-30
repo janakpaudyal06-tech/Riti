@@ -220,3 +220,14 @@ h4 { margin: 1em 0 .3em; font-size: 1rem; }
 .btn.wide { width: 100%; margin-top: 10px; }
 
 .blessing { background: var(--fest); border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-size: 1.1rem; line-height: 1.7; }
+
+/* Weekly fasts: one collapsible card per day */
+.wday summary { display: flex; gap: 14px; align-items: center; cursor: pointer; list-style: none; min-height: 52px; }
+.wday summary::-webkit-details-marker { display: none; }
+.wday summary b { font-size: 1.15rem; }
+.wday summary .sub { display: block; }
+.wday summary::after { content: '▾'; margin-left: auto; color: var(--muted); transition: transform .2s; }
+.wday[open] summary::after { transform: rotate(180deg); }
+.wday[open] summary { margin-bottom: 8px; }
+.wday.is-today { border-color: var(--accent); }
+.badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: .8rem; font-weight: 700; vertical-align: middle; }

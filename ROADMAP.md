@@ -15,7 +15,7 @@ Each item is sized to be one piece of work (one branch / pull request).
 - [ ] **Satyanarayan Puja**, and the other Tihar days (Kag, Kukur, Govardhan/Mha Puja)
 - [x] **Aarti** tab (6 aartis)
 - [ ] More aartis (Saraswati, Satyanarayan, Krishna – Aarti Kunj Bihari Ki) and a **bhajan** book
-- [x] **Brata** tab (Ekadashi, Purnima, Swasthani, Teej, Rishi Panchami, Shivaratri, weekly fasts)
+- [x] **Brata** tab (Ekadashi, Purnima, Swasthani, Teej, Rishi Panchami, Shivaratri, fasts for all seven weekdays)
 - [ ] **Nwaran** and **Shubha sait** (from the earlier version; the code wasn't in the repo when the app was rebuilt)
 
 ## Ideas

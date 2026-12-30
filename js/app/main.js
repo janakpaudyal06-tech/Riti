@@ -55,7 +55,7 @@ document.addEventListener('click', e => {
     return go(() => { S.step[key] = Math.max(0, +i); stopSpeaking(); });
   }
   if (ds.aarti) return go(() => { S.sub.aarti = ds.aarti; S.tab = 'aarti'; S.view = 'aarti'; stopSpeaking(); });
-  if (ds.brata) return go(() => { S.sub.brata = ds.brata; S.sub.brataPart = 'rules'; S.tab = 'brata'; S.view = 'brata'; stopSpeaking(); });
+  if (ds.brata) return go(() => { S.sub.brata = ds.brata; S.sub.brataPart = null; S.tab = 'brata'; S.view = 'brata'; stopSpeaking(); });
   if (ds.durga) return go(() => { S.step.durga = S.step.durga === +ds.durga ? -1 : +ds.durga; }, true);
   if (ds.day) return go(() => { S.day = ds.day; const bs = adToBs(...parseIso(ds.day)); if (bs) S.cal = { y: bs.y, m: bs.m }; });
   if (ds.speak) return speak(ds.speak);

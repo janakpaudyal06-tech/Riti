@@ -430,7 +430,7 @@ function brataScreen() {
     ${BRATAS.map(b => {
       let line = festDateLine(brataNext(b.id));
       if (b.id === 'swasthani' && sw && sw.day) line = `<span class="sub accent">${T('अहिले चलिरहेको', 'On now', 'अभी चल रहा है')} · ${T('दिन', 'Day', 'दिन')} ${num(sw.day)} / ${num(sw.total)}</span>`;
-      if (b.id === 'weekly') line = `<span class="sub accent">${T('आज', 'Today', 'आज')}: ${TO(WEEKDAYS[weekdayOf(...todayHere())])}</span>`;
+      if (b.days) { const d = b.days[weekdayOf(...todayHere())]; line = `<span class="sub accent">${T('आज', 'Today', 'आज')}: ${TO(WEEKDAYS[d.wd])} · ${esc(TO(d.deity))}</span>`; }
       return `<button class="guide" data-brata="${b.id}">
         <span class="gicon">${b.icon}</span><span><b>${esc(TO(b.title))}</b>
         <span class="sub">${esc(TO(b.sub))}</span>${line}</span></button>`;
@@ -465,9 +465,31 @@ function brataWhen(b) {
     <p class="note">${T('मिति नेपालको पात्रोसँग एक दिन फरक पर्न सक्छ; पक्का गर्न पात्रो वा पुरोहितसँग हेर्नुहोस्।', "A date can differ by a day from Nepal's patro; check the patro or your priest to be sure.", 'तिथि नेपाल के पंचांग से एक दिन अलग हो सकती है; पक्का करने के लिए पंचांग या पुरोहित से पूछें।')}</p></section>`;
 }
 
+// Weekly fasts: one card per weekday, today's opened and marked.
+function weeklyDays(b) {
+  const today = weekdayOf(...todayHere());
+  const row = (label, text) => `<p><b>${label}:</b> ${esc(TO(text))}</p>`;
+  return b.days.map(d => `<details class="card wday ${d.wd === today ? 'is-today' : ''}" ${d.wd === today ? 'open' : ''}>
+    <summary><span class="gicon">${d.icon}</span><span><b>${TO(WEEKDAYS[d.wd])}</b>${d.wd === today ? ` <span class="badge">${T('आज', 'Today', 'आज')}</span>` : ''}
+      <span class="sub">${esc(TO(d.deity))}</span></span></summary>
+    ${row(T('किन', 'Why', 'क्यों'), d.why)}
+    ${row(T('कसरी', 'How', 'कैसे'), d.how)}
+    ${mantraBlock(d.mantra)}
+    <p class="meaning"><b>${T('अर्थ', 'Meaning')}:</b> ${esc(TO(d.meaning))}</p>
+    ${d.aarti ? `<button class="btn primary wide" data-aarti="${d.aarti}">🔔 ${T('आरती खोल्नुहोस्', 'Open the aarti')}</button>` : ''}
+  </details>`).join('');
+}
+
 function brataView() {
   const b = BRATAS.find(x => x.id === S.sub.brata) || BRATAS[0];
-  const sub = curSub('brataPart', 'rules');
+  const sub = curSub('brataPart', b.days ? 'days' : 'rules');
+  if (b.days) {
+    return `${backBar(esc(TO(b.title)))}
+    <p class="intro">${esc(TO(b.intro))}</p>
+    ${subTabs('brataPart', [['days', T('सातै बार', 'The seven days', 'सातों वार')], ['rules', T('नियम', 'Rules', 'नियम')]])}
+    ${sub === 'rules' ? `<section class="card"><h3>${T('नियम', 'Rules', 'नियम')}</h3><ul class="rules">${b.rules.map(r => `<li>${esc(TO(r))}</li>`).join('')}</ul></section>` : weeklyDays(b)}
+    <p class="note">${esc(TO(BRATA_HEALTH))}</p>`;
+  }
   const body = sub === 'steps' ? stepView('brata-' + b.id, b.steps)
     : `<section class="card"><h3>${T('नियम', 'Rules', 'नियम')}</h3><ul class="rules">${b.rules.map(r => `<li>${esc(TO(r))}</li>`).join('')}</ul></section>
        <p class="note">${esc(TO(BRATA_HEALTH))}</p>`;
