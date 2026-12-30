@@ -497,8 +497,9 @@ function brataView() {
   if (b.days) {
     return `${backBar(esc(TO(b.title)))}
     <p class="intro">${esc(TO(b.intro))}</p>
-    ${subTabs('brataPart', [['days', T('सातै बार', 'The seven days', 'सातों वार')], ['rules', T('नियम', 'Rules', 'नियम')]])}
-    ${sub === 'rules' ? `<section class="card"><h3>${T('नियम', 'Rules', 'नियम')}</h3><ul class="rules">${b.rules.map(r => `<li>${esc(TO(r))}</li>`).join('')}</ul></section>` : weeklyDays(b)}
+    ${subTabs('brataPart', [['days', T('सातै बार', 'The seven days', 'सातों वार')], ['about', T('महत्त्व', 'About', 'महत्व')], ['rules', T('नियम', 'Rules', 'नियम')]])}
+    ${sub === 'rules' ? `<section class="card"><h3>${T('नियम', 'Rules', 'नियम')}</h3><ul class="rules">${b.rules.map(r => `<li>${esc(TO(r))}</li>`).join('')}</ul></section>`
+      : sub === 'about' ? brataAbout(b) : weeklyDays(b)}
     <p class="note">${esc(TO(BRATA_HEALTH))}</p>`;
   }
   const body = sub === 'about' && b.about ? brataAbout(b)
